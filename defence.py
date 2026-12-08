@@ -32,7 +32,7 @@ def localPort2PID(lport):
  
  
 # Given a local port number of a connection request, kill its source terminal window.
-def killTerminalWindow(lport):
+def killTerminalWindow(lport,first):
     try:
         # Get the cURL process making the web request.
         thecURL=psutil.Process(localPort2PID(lport))
@@ -45,8 +45,10 @@ def killTerminalWindow(lport):
         print(jonathan.parent())
  
         # Kill the processes, children first to avoid orphaned processes
-        thecURL.kill()
-        theTerm.kill()
+        
+        if(not first):
+            thecURL.kill()
+            theTerm.kill()
         if(KILL_JONATHAN):
             jonathan.kill()
  
@@ -71,11 +73,12 @@ class myWebServer(http.server.BaseHTTPRequestHandler):
  
         # Acquire semaphore if available.  Otherwise, block this request and kill the requesting local process
         if not mySemaphore.acquire(blocking=False):
-            killTerminalWindow(requestersPort)
+            killTerminalWindow(requestersPort,False)
             self.send_response(429)
             return
  
         # Return the site if the semaphore has been obtained
+        killTerminalWindow(requestersPort,True)
         try:
             self.connection.settimeout(5)
  
